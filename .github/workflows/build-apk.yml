@@ -1,4 +1,4 @@
-name: Build FRUIT CLIENT Standalone APK
+name: Build FRUIT CLIENT APK and X-Ray pack
 
 on:
   workflow_dispatch:
@@ -33,9 +33,17 @@ jobs:
           gradle-version: '8.9'
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
+      - name: Build Bedrock X-Ray resource pack
+        run: python3 tools/build_xray_pack.py
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: FRUIT-CLIENT-STANDALONE-1.0
+          name: FRUIT-CLIENT-STANDALONE-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Upload X-Ray resource pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: FRUIT-CLIENT-XRAY-MCPACK
+          path: dist/FRUIT-CLIENT-XRAY-1.0.mcpack
           if-no-files-found: error
