@@ -118,10 +118,24 @@ class MainActivity : Activity() {
         startOverlayAndMinecraft()
     }
 
+    private fun findMinecraftLaunchIntent(): Intent? {
+        packageManager.getLaunchIntentForPackage("com.mojang.minecraftpe")?.let { return it }
+
+        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val launchers = packageManager.queryIntentActivities(launcherIntent, 0)
+        for (resolveInfo in launchers) {
+            val label = resolveInfo.loadLabel(packageManager).toString()
+            if (label.contains("Minecraft", ignoreCase = true)) {
+                packageManager.getLaunchIntentForPackage(resolveInfo.activityInfo.packageName)?.let { return it }
+            }
+        }
+        return null
+    }
+
     private fun startOverlayAndMinecraft() {
-        val minecraftIntent = packageManager.getLaunchIntentForPackage("com.mojang.minecraftpe")
+        val minecraftIntent = findMinecraftLaunchIntent()
         if (minecraftIntent == null) {
-            Toast.makeText(this, "Minecraft не найден. Установи Minecraft и попробуй снова.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Не удалось найти Minecraft. Возможно, установлена другая версия игры.", Toast.LENGTH_LONG).show()
             return
         }
 
