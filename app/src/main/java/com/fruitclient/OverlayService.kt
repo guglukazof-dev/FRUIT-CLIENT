@@ -193,7 +193,7 @@ class OverlayService : Service() {
         })
         row.addView(line)
         row.addView(TextView(this).apply {
-            text = "Открыть импорт пака и инструкцию по активации в мире"
+            text = "Импортировать X-Ray. Для включения и выключения пока нужны настройки ресурсов Minecraft."
             textSize = 10f
             setTextColor(Color.LTGRAY)
             setPadding(0, 3, 0, 0)
@@ -253,16 +253,16 @@ class OverlayService : Service() {
             background=GradientDrawable().apply { setColor(Color.rgb(22,22,22)); cornerRadius=18f; setStroke(2,Color.rgb(205,30,48)) }
         }
         panel.addView(TextView(this).apply {
-            text="FRUIT CLIENT  •  1.3"; textSize=17f; typeface=Typeface.DEFAULT_BOLD
+            text="FRUIT CLIENT  •  1.4"; textSize=17f; typeface=Typeface.DEFAULT_BOLD
             setTextColor(Color.rgb(235,55,70)); gravity=Gravity.CENTER; setPadding(0,0,0,6)
         })
-        addSection(panel,"VISUAL")
+        addSection(panel,"ВИЗУАЛЬНЫЕ ФУНКЦИИ")
         addToggle(panel,"Crosshair","crosshair","Прицел по центру экрана")
         addToggle(panel,"Clock HUD","clock","Текущее время поверх игры")
         addToggle(panel,"Session Timer","timer","Время с момента запуска FC")
-        addSection(panel,"RESOURCE PACKS")
+        addSection(panel,"РЕСУРС-ПАКИ")
         addXrayEntry(panel)
-        addSection(panel,"EXPERIMENTAL • GAME MODULES")
+        addSection(panel,"ИГРОВЫЕ МОДУЛИ")
         addPlannedModule(panel,"KillAura","Автоатака ближайшей цели — требуется интеграция с Minecraft")
         addPlannedModule(panel,"Fly","Полёт — требуется интеграция с Minecraft")
         addPlannedModule(panel,"SpeedHack","Ускорение движения — требуется интеграция с Minecraft")
