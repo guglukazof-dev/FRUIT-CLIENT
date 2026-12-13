@@ -1,6 +1,8 @@
 package com.fruitclient
 
 import android.app.Notification
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -35,6 +37,20 @@ class OverlayService : Service() {
     private val prefs by lazy { getSharedPreferences("fruit_modules", MODE_PRIVATE) }
     private val handler = Handler(Looper.getMainLooper())
     private val sessionStart = SystemClock.elapsedRealtime()
+    private val serviceStartedAt = SystemClock.elapsedRealtime()
+    private val minecraftPackage = "com.mojang.minecraftpe"
+    private val appMonitor = object : Runnable {
+        override fun run() {
+            if (SystemClock.elapsedRealtime() - serviceStartedAt > 20000 && hasUsageAccess()) {
+                val foreground = getLastForegroundPackage()
+                if (foreground != null && foreground != minecraftPackage) {
+                    stopSelf()
+                    return
+                }
+            }
+            handler.postDelayed(this, 2000)
+        }
+    }
 
     private val clockEnabled get() = prefs.getBoolean("clock", false)
     private val timerEnabled get() = prefs.getBoolean("timer", false)
@@ -52,6 +68,7 @@ class OverlayService : Service() {
         startAsForeground()
         showOverlay()
         handler.post(hudUpdater)
+        handler.postDelayed(appMonitor, 2000)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -227,6 +244,38 @@ class OverlayService : Service() {
         updateHudText()
     }
 
+    private fun hasUsageAccess(): Boolean {
+        val appOps = getSystemService(android.app.AppOpsManager::class.java)
+        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            appOps.unsafeCheckOpNoThrow("android:get_usage_stats", android.os.Process.myUid(), packageName)
+        } else {
+            @Suppress("DEPRECATION") appOps.checkOpNoThrow("android:get_usage_stats", android.os.Process.myUid(), packageName)
+        }
+        return mode == android.app.AppOpsManager.MODE_ALLOWED
+    }
+
+    private fun getLastForegroundPackage(): String? {
+        val usage = getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager
+        val end = System.currentTimeMillis()
+        val events = usage.queryEvents(end - 15000, end) ?: return null
+        val event = UsageEvents.Event()
+        var latestTime = 0L
+        var latestPackage: String? = null
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            val resumed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                event.eventType == UsageEvents.Event.ACTIVITY_RESUMED
+            } else {
+                @Suppress("DEPRECATION") event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND
+            }
+            if (resumed && event.timeStamp >= latestTime) {
+                latestTime = event.timeStamp
+                latestPackage = event.packageName
+            }
+        }
+        return latestPackage
+    }
+
     private fun updateHudText() {
         val lines= mutableListOf<String>()
         if (clockEnabled) lines.add(SimpleDateFormat("HH:mm:ss",Locale.getDefault()).format(Date()))
@@ -239,6 +288,7 @@ class OverlayService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(hudUpdater)
+        handler.removeCallbacks(appMonitor)
         try { menuView?.let { windowManager.removeView(it) } } catch (_:Exception) {}
         try { crosshairView?.let { windowManager.removeView(it) } } catch (_:Exception) {}
         try { hudView?.let { windowManager.removeView(it) } } catch (_:Exception) {}
