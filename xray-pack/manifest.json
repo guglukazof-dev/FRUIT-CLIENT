@@ -1,0 +1,17 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "FRUIT CLIENT X-Ray",
+    "description": "Экспериментальный X-Ray ресурс-пак: прозрачные обычные блоки и выделенные руды.",
+    "uuid": "f31f4d0e-5a8d-4c0a-a86d-1a91b5a2c8e1",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 20, 0]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "6a4e7b20-92d5-47a9-9f31-1b7e5d6c3a42",
+      "version": [1, 0, 0]
+    }
+  ]
+}
