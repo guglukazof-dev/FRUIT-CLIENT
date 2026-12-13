@@ -15,6 +15,8 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.FileProvider
+import java.io.File
 
 class MainActivity : Activity() {
     private var launchAfterPermission = false
@@ -52,7 +54,7 @@ class MainActivity : Activity() {
         }
 
         val subtitle = TextView(this).apply {
-            text = "Версия 1.2.0"
+            text = "Версия 1.3.0"
             textSize = 16f
             setTextColor(Color.LTGRAY)
             gravity = Gravity.CENTER
@@ -69,6 +71,9 @@ class MainActivity : Activity() {
 
         val diagnosticsButton = makeButton("ПРОВЕРИТЬ СОВМЕСТИМОСТЬ")
         diagnosticsButton.setOnClickListener { showCompatibility() }
+
+        val xrayButton = makeButton("ИМПОРТИРОВАТЬ X-RAY В MINECRAFT")
+        xrayButton.setOnClickListener { showXrayImportHelp() }
 
         val launchButton = makeButton("ЗАПУСТИТЬ MINECRAFT + FC")
         launchButton.setOnClickListener { requestOverlayAndLaunch() }
@@ -93,10 +98,42 @@ class MainActivity : Activity() {
         root.addView(subtitle)
         root.addView(description)
         root.addView(diagnosticsButton)
+        root.addView(xrayButton)
         root.addView(launchButton)
         root.addView(usageButton)
         root.addView(stopButton)
         setContentView(root)
+    }
+
+    private fun showXrayImportHelp() {
+        AlertDialog.Builder(this)
+            .setTitle("Импорт FRUIT CLIENT X-Ray")
+            .setMessage("Для надёжного импорта сначала открой Minecraft, затем сверни его, не закрывая. Вернись в FRUIT CLIENT и нажми «ПРОДОЛЖИТЬ». Android предложит открыть файл через Minecraft. После импорта активируй набор в настройках ресурсов мира.")
+            .setNegativeButton("ПОЗЖЕ", null)
+            .setPositiveButton("ПРОДОЛЖИТЬ") { _, _ -> openXrayPack() }
+            .show()
+    }
+
+    private fun openXrayPack() {
+        try {
+            val exportDir = File(cacheDir, "exports").apply { mkdirs() }
+            val packFile = File(exportDir, "FRUIT-CLIENT-XRAY-1.0.mcpack")
+            assets.open("FRUIT-CLIENT-XRAY.mcpack").use { input ->
+                packFile.outputStream().use { output -> input.copyTo(output) }
+            }
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", packFile)
+            val openIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "*/*")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(openIntent, "Выбери Minecraft для импорта X-Ray"))
+        } catch (error: Exception) {
+            AlertDialog.Builder(this)
+                .setTitle("Не удалось открыть импорт")
+                .setMessage("Android не смог передать файл Minecraft. Проверь, что Minecraft установлен и открыт хотя бы один раз. Подробности: ${error.message ?: "неизвестная ошибка"}")
+                .setPositiveButton("ОК", null)
+                .show()
+        }
     }
 
     private fun showCompatibility() {
