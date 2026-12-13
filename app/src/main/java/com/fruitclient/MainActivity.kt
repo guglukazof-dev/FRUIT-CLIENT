@@ -51,7 +51,7 @@ class MainActivity : Activity() {
         }
 
         val subtitle = TextView(this).apply {
-            text = "Версия 1.0.0"
+            text = "Версия 1.1.0"
             textSize = 16f
             setTextColor(Color.LTGRAY)
             gravity = Gravity.CENTER
@@ -59,7 +59,7 @@ class MainActivity : Activity() {
         }
 
         val description = TextView(this).apply {
-            text = "Плавающая кнопка FC поверх Minecraft.\nПеремещай её пальцем и открывай панель нажатием."
+            text = "Панель FRUIT CLIENT поверх Minecraft.\nПеремещай кнопку FC и нажимай на неё, чтобы открыть меню."
             textSize = 15f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
