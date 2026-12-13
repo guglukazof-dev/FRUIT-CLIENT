@@ -11,24 +11,47 @@ import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class OverlayService : Service() {
     private lateinit var windowManager: WindowManager
     private var overlayView: View? = null
     private var menuView: View? = null
+    private var crosshairView: View? = null
+    private var hudView: View? = null
     private lateinit var params: WindowManager.LayoutParams
+    private val prefs by lazy { getSharedPreferences("fruit_modules", MODE_PRIVATE) }
+    private val handler = Handler(Looper.getMainLooper())
+    private val sessionStart = SystemClock.elapsedRealtime()
+
+    private val clockEnabled get() = prefs.getBoolean("clock", false)
+    private val timerEnabled get() = prefs.getBoolean("timer", false)
+    private val crosshairEnabled get() = prefs.getBoolean("crosshair", false)
+
+    private val hudUpdater = object : Runnable {
+        override fun run() {
+            updateHudText()
+            handler.postDelayed(this, 1000)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
         startAsForeground()
         showOverlay()
+        handler.post(hudUpdater)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -40,182 +63,187 @@ class OverlayService : Service() {
         val channelId = "fruit_client_overlay"
         val manager = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
-                NotificationChannel(channelId, "FRUIT CLIENT overlay", NotificationManager.IMPORTANCE_LOW)
-            )
+            manager.createNotificationChannel(NotificationChannel(channelId, "FRUIT CLIENT overlay", NotificationManager.IMPORTANCE_LOW))
         }
-        val openIntent = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(this, channelId)
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(this)
-        }.setContentTitle("FRUIT CLIENT работает")
-            .setContentText("Плавающая кнопка доступна поверх игры")
-            .setSmallIcon(android.R.drawable.ic_menu_view)
-            .setContentIntent(openIntent)
-            .setOngoing(true)
-            .build()
-        startForeground(41, notification)
+        val openIntent = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, channelId)
+            else @Suppress("DEPRECATION") Notification.Builder(this)
+        startForeground(41, builder.setContentTitle("FRUIT CLIENT работает")
+            .setContentText("Плавающая панель доступна поверх игры")
+            .setSmallIcon(android.R.drawable.ic_menu_view).setContentIntent(openIntent).setOngoing(true).build())
     }
+
+    private fun overlayType() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+    else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
 
     private fun showOverlay() {
         if (overlayView != null) return
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-        }
-
+        val container = LinearLayout(this).apply { gravity = Gravity.CENTER }
         val button = TextView(this).apply {
-            text = "FC"
-            textSize = 17f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(205, 30, 48))
-                setStroke(3, Color.WHITE)
-                shape = GradientDrawable.OVAL
-            }
+            text = "FC"; textSize = 17f; typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            background = GradientDrawable().apply { setColor(Color.rgb(205,30,48)); setStroke(3, Color.WHITE); shape = GradientDrawable.OVAL }
             elevation = 8f
         }
-
         val size = (52 * resources.displayMetrics.density).toInt()
         container.addView(button, LinearLayout.LayoutParams(size, size))
-
-        params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            else
-                @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT
-        ).apply {
+        params = WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+            overlayType(), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT).apply {
             gravity = Gravity.TOP or Gravity.START
             x = (18 * resources.displayMetrics.density).toInt()
             y = (180 * resources.displayMetrics.density).toInt()
         }
-
-        var startX = 0
-        var startY = 0
-        var touchX = 0f
-        var touchY = 0f
-        var moved = false
-
+        var startX = 0; var startY = 0; var touchX = 0f; var touchY = 0f; var moved = false
         button.setOnTouchListener { _, event ->
             when (event.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    startX = params.x
-                    startY = params.y
-                    touchX = event.rawX
-                    touchY = event.rawY
-                    moved = false
-                    true
-                }
+                MotionEvent.ACTION_DOWN -> { startX=params.x; startY=params.y; touchX=event.rawX; touchY=event.rawY; moved=false; true }
                 MotionEvent.ACTION_MOVE -> {
-                    val dx = (event.rawX - touchX).toInt()
-                    val dy = (event.rawY - touchY).toInt()
-                    if (kotlin.math.abs(dx) > 5 || kotlin.math.abs(dy) > 5) moved = true
-                    params.x = startX + dx
-                    params.y = startY + dy
-                    windowManager.updateViewLayout(container, params)
-                    true
+                    val dx=(event.rawX-touchX).toInt(); val dy=(event.rawY-touchY).toInt()
+                    if (kotlin.math.abs(dx)>5 || kotlin.math.abs(dy)>5) moved=true
+                    params.x=startX+dx; params.y=startY+dy
+                    windowManager.updateViewLayout(container, params); true
                 }
-                MotionEvent.ACTION_UP -> {
-                    if (!moved) toggleMenu(container)
-                    true
-                }
+                MotionEvent.ACTION_UP -> { if (!moved) toggleMenu(); true }
                 else -> true
             }
         }
-
         overlayView = container
         windowManager.addView(container, params)
+        refreshModules()
     }
 
-    private fun toggleMenu(anchor: View) {
-        if (menuView != null) {
-            try { windowManager.removeView(menuView) } catch (_: Exception) {}
-            menuView = null
-            return
-        }
+    private fun addSection(panel: LinearLayout, name: String) {
+        panel.addView(TextView(this).apply {
+            text=name; textSize=11f; typeface=Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(235,75,85)); setPadding(2,12,2,4)
+        })
+    }
 
-        val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(18, 14, 18, 14)
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(24, 24, 24))
-                setCornerRadius(18f)
-                setStroke(2, Color.rgb(205, 30, 48))
-            }
+    private fun addToggle(panel: LinearLayout, title: String, key: String, description: String) {
+        val enabled = prefs.getBoolean(key, false)
+        val row = LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL; setPadding(10,8,10,8)
+            background=GradientDrawable().apply { setColor(Color.rgb(38,38,38)); cornerRadius=10f }
         }
-        val heading = TextView(this).apply {
-            text = "FRUIT CLIENT"
-            textSize = 17f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(235, 55, 70))
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 8)
+        val line = LinearLayout(this).apply { gravity=Gravity.CENTER_VERTICAL }
+        val name = TextView(this).apply { text=title; textSize=14f; setTextColor(Color.WHITE); layoutParams=LinearLayout.LayoutParams(0, -2, 1f) }
+        val state = TextView(this).apply {
+            text=if(enabled) "ВКЛ" else "ВЫКЛ"; textSize=12f; typeface=Typeface.DEFAULT_BOLD
+            setTextColor(if(enabled) Color.rgb(80,220,130) else Color.LTGRAY)
         }
-        val info = TextView(this).apply {
-            text = "Панель FC активна\nИгровые модули появятся в обновлениях."
-            textSize = 13f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 12)
+        line.addView(name); line.addView(state)
+        row.addView(line)
+        row.addView(TextView(this).apply { text=description; textSize=10f; setTextColor(Color.LTGRAY); setPadding(0,3,0,0) })
+        row.setOnClickListener {
+            val next=!prefs.getBoolean(key,false)
+            prefs.edit().putBoolean(key,next).apply()
+            state.text=if(next) "ВКЛ" else "ВЫКЛ"
+            state.setTextColor(if(next) Color.rgb(80,220,130) else Color.LTGRAY)
+            refreshModules()
         }
-        val close = TextView(this).apply {
-            text = "ЗАКРЫТЬ ПАНЕЛЬ"
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(12, 10, 12, 10)
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(180, 25, 40))
-                setCornerRadius(12f)
-            }
-            setOnClickListener {
-                try { windowManager.removeView(panel) } catch (_: Exception) {}
-                menuView = null
-            }
+        val lp=LinearLayout.LayoutParams(-1,-2); lp.bottomMargin=6
+        panel.addView(row,lp)
+    }
+
+    private fun toggleMenu() {
+        if (menuView != null) { removeMenu(); return }
+        val panel=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL; setPadding(14,12,14,12)
+            background=GradientDrawable().apply { setColor(Color.rgb(22,22,22)); cornerRadius=18f; setStroke(2,Color.rgb(205,30,48)) }
         }
-        panel.addView(heading)
-        panel.addView(info)
+        panel.addView(TextView(this).apply {
+            text="FRUIT CLIENT  •  1.1"; textSize=17f; typeface=Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(235,55,70)); gravity=Gravity.CENTER; setPadding(0,0,0,6)
+        })
+        addSection(panel,"VISUAL")
+        addToggle(panel,"Crosshair","crosshair","Прицел по центру экрана")
+        addToggle(panel,"Clock HUD","clock","Текущее время поверх игры")
+        addToggle(panel,"Session Timer","timer","Время с момента запуска FC")
+        panel.addView(TextView(this).apply {
+            text="Это экранные инструменты Android, не меняющие данные сервера."
+            textSize=10f; setTextColor(Color.LTGRAY); setPadding(2,8,2,8)
+        })
+        val close=TextView(this).apply {
+            text="ЗАКРЫТЬ"; textSize=12f; typeface=Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
+            gravity=Gravity.CENTER; setPadding(10,10,10,10)
+            background=GradientDrawable().apply { setColor(Color.rgb(180,25,40)); cornerRadius=10f }
+            setOnClickListener { removeMenu() }
+        }
         panel.addView(close)
-
-        val menuParams = WindowManager.LayoutParams(
-            (230 * resources.displayMetrics.density).toInt(),
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            else
-                @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            x = params.x
-            y = params.y + (58 * resources.displayMetrics.density).toInt()
+        val menuParams=WindowManager.LayoutParams((245*resources.displayMetrics.density).toInt(),
+            WindowManager.LayoutParams.WRAP_CONTENT,overlayType(),
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT).apply {
+            gravity=Gravity.TOP or Gravity.START; x=params.x
+            y=params.y+(58*resources.displayMetrics.density).toInt()
         }
-        menuView = panel
-        windowManager.addView(panel, menuParams)
+        menuView=panel
+        windowManager.addView(panel,menuParams)
+    }
+
+    private fun removeMenu() {
+        try { menuView?.let { windowManager.removeView(it) } } catch (_:Exception) {}
+        menuView=null
+    }
+
+    private fun makePassiveParams(width: Int, height: Int, gravityValue: Int, xValue: Int, yValue: Int) =
+        WindowManager.LayoutParams(width,height,overlayType(),
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT).apply { gravity=gravityValue; x=xValue; y=yValue }
+
+    private fun refreshModules() {
+        if (!::windowManager.isInitialized) return
+        if (crosshairEnabled && crosshairView==null) {
+            val cross=TextView(this).apply {
+                text="+"; textSize=30f; typeface=Typeface.DEFAULT_BOLD; gravity=Gravity.CENTER
+                setTextColor(Color.WHITE); setShadowLayer(3f,1f,1f,Color.BLACK)
+            }
+            crosshairView=cross
+            windowManager.addView(cross,makePassiveParams((42*resources.displayMetrics.density).toInt(),
+                (42*resources.displayMetrics.density).toInt(),Gravity.CENTER,0,0))
+        } else if (!crosshairEnabled && crosshairView!=null) {
+            try { windowManager.removeView(crosshairView) } catch (_:Exception) {}
+            crosshairView=null
+        }
+        if ((clockEnabled || timerEnabled) && hudView==null) {
+            val hud=TextView(this).apply {
+                textSize=12f; typeface=Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
+                setPadding(10,7,10,7)
+                background=GradientDrawable().apply { setColor(0x99000000.toInt()); cornerRadius=9f }
+            }
+            hudView=hud
+            windowManager.addView(hud,makePassiveParams(WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,Gravity.TOP or Gravity.START,
+                (8*resources.displayMetrics.density).toInt(),(45*resources.displayMetrics.density).toInt()))
+        } else if (!clockEnabled && !timerEnabled && hudView!=null) {
+            try { windowManager.removeView(hudView) } catch (_:Exception) {}
+            hudView=null
+        }
+        updateHudText()
+    }
+
+    private fun updateHudText() {
+        val lines= mutableListOf<String>()
+        if (clockEnabled) lines.add(SimpleDateFormat("HH:mm:ss",Locale.getDefault()).format(Date()))
+        if (timerEnabled) {
+            val seconds=((SystemClock.elapsedRealtime()-sessionStart)/1000).coerceAtLeast(0)
+            lines.add("FC: %02d:%02d:%02d".format(seconds/3600,(seconds%3600)/60,seconds%60))
+        }
+        hudView?.let { (it as TextView).text=lines.joinToString("\n") }
     }
 
     override fun onDestroy() {
-        try { menuView?.let { windowManager.removeView(it) } } catch (_: Exception) {}
-        try { overlayView?.let { windowManager.removeView(it) } } catch (_: Exception) {}
-        menuView = null
-        overlayView = null
+        handler.removeCallbacks(hudUpdater)
+        try { menuView?.let { windowManager.removeView(it) } } catch (_:Exception) {}
+        try { crosshairView?.let { windowManager.removeView(it) } } catch (_:Exception) {}
+        try { hudView?.let { windowManager.removeView(it) } } catch (_:Exception) {}
+        try { overlayView?.let { windowManager.removeView(it) } } catch (_:Exception) {}
+        menuView=null; crosshairView=null; hudView=null; overlayView=null
         super.onDestroy()
     }
 
