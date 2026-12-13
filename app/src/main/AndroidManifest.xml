@@ -5,7 +5,7 @@
 
     <application
         android:theme="@style/AppTheme"
-        android:label="FRUIT CLIENT"
+        android:label="FRUIT CLIENT 2"
         android:icon="@drawable/ic_fruit_logo"
         android:allowBackup="false"
         android:supportsRtl="true">
