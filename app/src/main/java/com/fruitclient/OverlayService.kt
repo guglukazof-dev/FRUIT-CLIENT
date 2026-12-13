@@ -22,6 +22,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -233,15 +234,30 @@ class OverlayService : Service() {
             setOnClickListener { removeMenu() }
         }
         panel.addView(close)
-        val menuParams=WindowManager.LayoutParams((245*resources.displayMetrics.density).toInt(),
-            WindowManager.LayoutParams.WRAP_CONTENT,overlayType(),
+        // Keep the menu usable on phones with small screens: the content scrolls
+        // instead of extending beyond the display.
+        val density = resources.displayMetrics.density
+        val menuWidth = (245 * density).toInt()
+        val menuHeight = (resources.displayMetrics.heightPixels * 0.72f).toInt()
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            addView(panel, ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT,
+                ScrollView.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        val menuParams=WindowManager.LayoutParams(menuWidth,
+            menuHeight,overlayType(),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT).apply {
-            gravity=Gravity.TOP or Gravity.START; x=params.x
-            y=params.y+(58*resources.displayMetrics.density).toInt()
+            gravity=Gravity.TOP or Gravity.START
+            x=params.x.coerceIn(0, (resources.displayMetrics.widthPixels-menuWidth).coerceAtLeast(0))
+            y=(params.y+(58*density).toInt()).coerceIn(0,
+                (resources.displayMetrics.heightPixels-menuHeight).coerceAtLeast(0))
         }
-        menuView=panel
-        windowManager.addView(panel,menuParams)
+        menuView=scroll
+        windowManager.addView(scroll,menuParams)
     }
 
     private fun removeMenu() {
