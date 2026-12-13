@@ -167,6 +167,49 @@ class OverlayService : Service() {
         panel.addView(row,lp)
     }
 
+    private fun addXrayEntry(panel: LinearLayout) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(10, 9, 10, 9)
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(38, 38, 38))
+                cornerRadius = 10f
+                setStroke(1, Color.rgb(205, 30, 48))
+            }
+        }
+        val line = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        line.addView(TextView(this).apply {
+            text = "X-Ray"
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        })
+        line.addView(TextView(this).apply {
+            text = "ИМПОРТ"
+            textSize = 11f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(80, 220, 130))
+        })
+        row.addView(line)
+        row.addView(TextView(this).apply {
+            text = "Открыть импорт пака и инструкцию по активации в мире"
+            textSize = 10f
+            setTextColor(Color.LTGRAY)
+            setPadding(0, 3, 0, 0)
+        })
+        row.setOnClickListener {
+            val intent = Intent(this, MainActivity::class.java).apply {
+                putExtra("show_xray_import", true)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+        }
+        val lp = LinearLayout.LayoutParams(-1, -2)
+        lp.bottomMargin = 6
+        panel.addView(row, lp)
+    }
+
     private fun addPlannedModule(panel: LinearLayout, title: String, description: String) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -217,13 +260,15 @@ class OverlayService : Service() {
         addToggle(panel,"Crosshair","crosshair","Прицел по центру экрана")
         addToggle(panel,"Clock HUD","clock","Текущее время поверх игры")
         addToggle(panel,"Session Timer","timer","Время с момента запуска FC")
+        addSection(panel,"RESOURCE PACKS")
+        addXrayEntry(panel)
         addSection(panel,"EXPERIMENTAL • GAME MODULES")
         addPlannedModule(panel,"KillAura","Автоатака ближайшей цели — требуется интеграция с Minecraft")
         addPlannedModule(panel,"Fly","Полёт — требуется интеграция с Minecraft")
         addPlannedModule(panel,"SpeedHack","Ускорение движения — требуется интеграция с Minecraft")
         addPlannedModule(panel,"AutoEat","Автоматическое употребление еды — требуется интеграция с Minecraft")
         panel.addView(TextView(this).apply {
-            text="X-Ray доступен как отдельный ресурс-пак: открой главное окно FRUIT CLIENT и нажми «ИМПОРТИРОВАТЬ X-RAY В MINECRAFT». Остальные экспериментальные модули пока не подключены. Переключатели VISUAL работают как экранные инструменты Android."
+            text="X-Ray импортируется через Minecraft, затем его нужно активировать в настройках ресурсов нужного мира. Чтобы выключить X-Ray, деактивируй пак там же. Внешняя панель не может менять активные ресурсы уже запущенного мира. Остальные экспериментальные модули пока не подключены."
             textSize=10f; setTextColor(Color.LTGRAY); setPadding(2,8,2,8)
         })
         val close=TextView(this).apply {
