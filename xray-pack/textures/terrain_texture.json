@@ -1,0 +1,18 @@
+{
+  "resource_pack_name": "fruit_xray",
+  "texture_name": "atlas.terrain",
+  "texture_data": {
+    "fruit_xray:transparent": { "textures": "textures/blocks/transparent" },
+    "fruit_xray:coal": { "textures": "textures/blocks/coal" },
+    "fruit_xray:iron": { "textures": "textures/blocks/iron" },
+    "fruit_xray:copper": { "textures": "textures/blocks/copper" },
+    "fruit_xray:gold": { "textures": "textures/blocks/gold" },
+    "fruit_xray:redstone": { "textures": "textures/blocks/redstone" },
+    "fruit_xray:lapis": { "textures": "textures/blocks/lapis" },
+    "fruit_xray:diamond": { "textures": "textures/blocks/diamond" },
+    "fruit_xray:emerald": { "textures": "textures/blocks/emerald" },
+    "fruit_xray:nether_gold": { "textures": "textures/blocks/nether_gold" },
+    "fruit_xray:quartz": { "textures": "textures/blocks/quartz" },
+    "fruit_xray:ancient_debris": { "textures": "textures/blocks/ancient_debris" }
+  }
+}
