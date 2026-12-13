@@ -24,6 +24,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         renderScreen()
+        if (intent?.getBooleanExtra("show_xray_import", false) == true) showXrayImportHelp()
     }
 
     override fun onResume() {
@@ -54,7 +55,7 @@ class MainActivity : Activity() {
         }
 
         val subtitle = TextView(this).apply {
-            text = "Версия 1.3.0"
+            text = "Версия 1.3.1"
             textSize = 16f
             setTextColor(Color.LTGRAY)
             gravity = Gravity.CENTER
@@ -108,7 +109,7 @@ class MainActivity : Activity() {
     private fun showXrayImportHelp() {
         AlertDialog.Builder(this)
             .setTitle("Импорт FRUIT CLIENT X-Ray")
-            .setMessage("Для надёжного импорта сначала открой Minecraft, затем сверни его, не закрывая. Вернись в FRUIT CLIENT и нажми «ПРОДОЛЖИТЬ». Android предложит открыть файл через Minecraft. После импорта активируй набор в настройках ресурсов мира.")
+            .setMessage("FRUIT CLIENT передаст файл .mcpack в Minecraft. После импорта открой настройки нужного мира → Наборы ресурсов → Мои наборы → FRUIT CLIENT X-Ray → Активировать. Изменения применяются к миру после его запуска/перезапуска. Чтобы выключить X-Ray, вернись в этот же раздел и деактивируй набор. Внешняя панель не может переключать ресурс-пак внутри уже запущенного мира.")
             .setNegativeButton("ПОЗЖЕ", null)
             .setPositiveButton("ПРОДОЛЖИТЬ") { _, _ -> openXrayPack() }
             .show()
