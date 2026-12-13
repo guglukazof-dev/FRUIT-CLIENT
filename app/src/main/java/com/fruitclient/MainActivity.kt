@@ -55,7 +55,7 @@ class MainActivity : Activity() {
         }
 
         val subtitle = TextView(this).apply {
-            text = "Версия 1.3.1"
+            text = "Версия 1.4.0"
             textSize = 16f
             setTextColor(Color.LTGRAY)
             gravity = Gravity.CENTER
@@ -70,39 +70,13 @@ class MainActivity : Activity() {
             setPadding(0, 0, 0, 32)
         }
 
-        val diagnosticsButton = makeButton("ПРОВЕРИТЬ СОВМЕСТИМОСТЬ")
-        diagnosticsButton.setOnClickListener { showCompatibility() }
-
-        val xrayButton = makeButton("ИМПОРТИРОВАТЬ X-RAY В MINECRAFT")
-        xrayButton.setOnClickListener { showXrayImportHelp() }
-
-        val launchButton = makeButton("ЗАПУСТИТЬ MINECRAFT + FC")
+        val launchButton = makeButton("ЗАПУСТИТЬ MINECRAFT")
         launchButton.setOnClickListener { requestOverlayAndLaunch() }
-
-        val usageButton = makeButton("РАЗРЕШИТЬ КОНТРОЛЬ MINECRAFT")
-        usageButton.setOnClickListener {
-            try {
-                startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-                Toast.makeText(this, "Найди FRUIT CLIENT и разреши доступ к статистике использования", Toast.LENGTH_LONG).show()
-            } catch (_: Exception) {
-                Toast.makeText(this, "Не удалось открыть настройки доступа", Toast.LENGTH_LONG).show()
-            }
-        }
-
-        val stopButton = makeButton("ОСТАНОВИТЬ ПЛАВАЮЩУЮ КНОПКУ")
-        stopButton.setOnClickListener {
-            stopService(Intent(this, OverlayService::class.java))
-            Toast.makeText(this, "Плавающая кнопка остановлена", Toast.LENGTH_SHORT).show()
-        }
 
         root.addView(title)
         root.addView(subtitle)
         root.addView(description)
-        root.addView(diagnosticsButton)
-        root.addView(xrayButton)
         root.addView(launchButton)
-        root.addView(usageButton)
-        root.addView(stopButton)
         setContentView(root)
     }
 
