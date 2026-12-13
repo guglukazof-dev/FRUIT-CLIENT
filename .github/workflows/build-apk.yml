@@ -31,10 +31,13 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Build Bedrock X-Ray resource pack
+        run: |
+          python3 tools/build_xray_pack.py
+          mkdir -p app/src/main/assets
+          cp dist/FRUIT-CLIENT-XRAY-1.0.mcpack app/src/main/assets/FRUIT-CLIENT-XRAY.mcpack
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
-      - name: Build Bedrock X-Ray resource pack
-        run: python3 tools/build_xray_pack.py
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
