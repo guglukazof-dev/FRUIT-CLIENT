@@ -210,7 +210,7 @@ class OverlayService : Service() {
             background=GradientDrawable().apply { setColor(Color.rgb(22,22,22)); cornerRadius=18f; setStroke(2,Color.rgb(205,30,48)) }
         }
         panel.addView(TextView(this).apply {
-            text="FRUIT CLIENT  •  1.1"; textSize=17f; typeface=Typeface.DEFAULT_BOLD
+            text="FRUIT CLIENT  •  1.3"; textSize=17f; typeface=Typeface.DEFAULT_BOLD
             setTextColor(Color.rgb(235,55,70)); gravity=Gravity.CENTER; setPadding(0,0,0,6)
         })
         addSection(panel,"VISUAL")
@@ -221,10 +221,9 @@ class OverlayService : Service() {
         addPlannedModule(panel,"KillAura","Автоатака ближайшей цели — требуется интеграция с Minecraft")
         addPlannedModule(panel,"Fly","Полёт — требуется интеграция с Minecraft")
         addPlannedModule(panel,"SpeedHack","Ускорение движения — требуется интеграция с Minecraft")
-        addPlannedModule(panel,"X-Ray","Подсветка руд и блоков сквозь стены — требуется доступ к рендерингу Minecraft")
         addPlannedModule(panel,"AutoEat","Автоматическое употребление еды — требуется интеграция с Minecraft")
         panel.addView(TextView(this).apply {
-            text="Жёлтый статус означает, что модуль пока не подключён и не действует в игре. Текущие переключатели VISUAL работают только как экранные инструменты Android."
+            text="X-Ray доступен как отдельный ресурс-пак: открой главное окно FRUIT CLIENT и нажми «ИМПОРТИРОВАТЬ X-RAY В MINECRAFT». Остальные экспериментальные модули пока не подключены. Переключатели VISUAL работают как экранные инструменты Android."
             textSize=10f; setTextColor(Color.LTGRAY); setPadding(2,8,2,8)
         })
         val close=TextView(this).apply {
