@@ -73,8 +73,18 @@ class OverlayService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (overlayView == null) showOverlay()
-        return START_STICKY
+        return START_NOT_STICKY
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // Remove floating windows when the launcher task is dismissed from Recents.
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
     }
 
     private fun startAsForeground() {
@@ -87,9 +97,16 @@ class OverlayService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, channelId)
             else @Suppress("DEPRECATION") Notification.Builder(this)
+        val stopIntent = PendingIntent.getService(
+            this, 42, Intent(this, OverlayService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         startForeground(41, builder.setContentTitle("FRUIT CLIENT работает")
-            .setContentText("Плавающая панель доступна поверх игры")
-            .setSmallIcon(android.R.drawable.ic_menu_view).setContentIntent(openIntent).setOngoing(true).build())
+            .setContentText("Панель доступна поверх Minecraft")
+            .setSmallIcon(android.R.drawable.ic_menu_view)
+            .setContentIntent(openIntent)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Закрыть панель", stopIntent)
+            .setOngoing(true).build())
     }
 
     private fun overlayType() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
@@ -278,6 +295,16 @@ class OverlayService : Service() {
             setOnClickListener { removeMenu() }
         }
         panel.addView(close)
+        val exit = TextView(this).apply {
+            text = "ВЫЙТИ И ЗАКРЫТЬ FRUIT CLIENT"
+            textSize = 11f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(255, 170, 170))
+            gravity = Gravity.CENTER
+            setPadding(10, 10, 10, 10)
+            setOnClickListener { stopSelf() }
+        }
+        panel.addView(exit)
         // Keep the menu usable on phones with small screens: the content scrolls
         // instead of extending beyond the display.
         val density = resources.displayMetrics.density
@@ -400,4 +427,8 @@ class OverlayService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    companion object {
+        const val ACTION_STOP = "com.fruitclient.action.STOP_OVERLAY"
+    }
 }
