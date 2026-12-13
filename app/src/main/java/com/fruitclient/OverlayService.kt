@@ -166,6 +166,42 @@ class OverlayService : Service() {
         panel.addView(row,lp)
     }
 
+    private fun addPlannedModule(panel: LinearLayout, title: String, description: String) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(10, 8, 10, 8)
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(38, 38, 38))
+                cornerRadius = 10f
+            }
+        }
+        val line = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val name = TextView(this).apply {
+            text = title
+            textSize = 14f
+            setTextColor(Color.WHITE)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        }
+        val state = TextView(this).apply {
+            text = "НЕТ МОДУЛЯ"
+            textSize = 10f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(255, 190, 80))
+        }
+        line.addView(name)
+        line.addView(state)
+        row.addView(line)
+        row.addView(TextView(this).apply {
+            text = description
+            textSize = 10f
+            setTextColor(Color.LTGRAY)
+            setPadding(0, 3, 0, 0)
+        })
+        val lp = LinearLayout.LayoutParams(-1, -2)
+        lp.bottomMargin = 6
+        panel.addView(row, lp)
+    }
+
     private fun toggleMenu() {
         if (menuView != null) { removeMenu(); return }
         val panel=LinearLayout(this).apply {
@@ -180,8 +216,13 @@ class OverlayService : Service() {
         addToggle(panel,"Crosshair","crosshair","Прицел по центру экрана")
         addToggle(panel,"Clock HUD","clock","Текущее время поверх игры")
         addToggle(panel,"Session Timer","timer","Время с момента запуска FC")
+        addSection(panel,"EXPERIMENTAL • GAME MODULES")
+        addPlannedModule(panel,"KillAura","Автоатака ближайшей цели — требуется интеграция с Minecraft")
+        addPlannedModule(panel,"Fly","Полёт — требуется интеграция с Minecraft")
+        addPlannedModule(panel,"SpeedHack","Ускорение движения — требуется интеграция с Minecraft")
+        addPlannedModule(panel,"AutoEat","Автоматическое употребление еды — требуется интеграция с Minecraft")
         panel.addView(TextView(this).apply {
-            text="Это экранные инструменты Android, не меняющие данные сервера."
+            text="Жёлтый статус означает, что модуль пока не подключён и не действует в игре. Текущие переключатели VISUAL работают только как экранные инструменты Android."
             textSize=10f; setTextColor(Color.LTGRAY); setPadding(2,8,2,8)
         })
         val close=TextView(this).apply {
