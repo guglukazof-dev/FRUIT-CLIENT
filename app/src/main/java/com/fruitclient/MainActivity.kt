@@ -1,6 +1,7 @@
 package com.fruitclient
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -51,7 +52,7 @@ class MainActivity : Activity() {
         }
 
         val subtitle = TextView(this).apply {
-            text = "Версия 1.1.0"
+            text = "Версия 1.2.0"
             textSize = 16f
             setTextColor(Color.LTGRAY)
             gravity = Gravity.CENTER
@@ -65,6 +66,9 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, 32)
         }
+
+        val diagnosticsButton = makeButton("ПРОВЕРИТЬ СОВМЕСТИМОСТЬ")
+        diagnosticsButton.setOnClickListener { showCompatibility() }
 
         val launchButton = makeButton("ЗАПУСТИТЬ MINECRAFT + FC")
         launchButton.setOnClickListener { requestOverlayAndLaunch() }
@@ -88,10 +92,44 @@ class MainActivity : Activity() {
         root.addView(title)
         root.addView(subtitle)
         root.addView(description)
+        root.addView(diagnosticsButton)
         root.addView(launchButton)
         root.addView(usageButton)
         root.addView(stopButton)
         setContentView(root)
+    }
+
+    private fun showCompatibility() {
+        val minecraftInfo = try {
+            val info = if (Build.VERSION.SDK_INT >= 33) {
+                packageManager.getPackageInfo(
+                    "com.mojang.minecraftpe",
+                    android.content.pm.PackageManager.PackageInfoFlags.of(0)
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo("com.mojang.minecraftpe", 0)
+            }
+            "Установлен • версия ${info.versionName ?: "не определена"}"
+        } catch (_: Exception) {
+            "Не найден в системе"
+        }
+
+        val overlayStatus = if (Settings.canDrawOverlays(this)) "Разрешено" else "Не разрешено"
+        val report = """
+            Телефон: ${Build.MANUFACTURER} ${Build.MODEL}
+            Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})
+            Minecraft PE: $minecraftInfo
+            Отображение поверх приложений: $overlayStatus
+
+            Проверка подтверждает совместимость запуска и экранной панели, но не проверяет игровые модификации.
+        """.trimIndent()
+
+        AlertDialog.Builder(this)
+            .setTitle("Диагностика FRUIT CLIENT")
+            .setMessage(report)
+            .setPositiveButton("ОК", null)
+            .show()
     }
 
     private fun makeButton(label: String): TextView {
