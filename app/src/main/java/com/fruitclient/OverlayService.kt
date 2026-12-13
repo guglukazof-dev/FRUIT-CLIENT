@@ -220,6 +220,7 @@ class OverlayService : Service() {
         addPlannedModule(panel,"KillAura","Автоатака ближайшей цели — требуется интеграция с Minecraft")
         addPlannedModule(panel,"Fly","Полёт — требуется интеграция с Minecraft")
         addPlannedModule(panel,"SpeedHack","Ускорение движения — требуется интеграция с Minecraft")
+        addPlannedModule(panel,"X-Ray","Подсветка руд и блоков сквозь стены — требуется доступ к рендерингу Minecraft")
         addPlannedModule(panel,"AutoEat","Автоматическое употребление еды — требуется интеграция с Minecraft")
         panel.addView(TextView(this).apply {
             text="Жёлтый статус означает, что модуль пока не подключён и не действует в игре. Текущие переключатели VISUAL работают только как экранные инструменты Android."
