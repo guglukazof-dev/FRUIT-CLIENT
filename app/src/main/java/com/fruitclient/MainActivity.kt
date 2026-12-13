@@ -51,7 +51,7 @@ class MainActivity : Activity() {
         }
 
         val subtitle = TextView(this).apply {
-            text = "Версия 1.1.0"
+            text = "Версия 1.0.0"
             textSize = 16f
             setTextColor(Color.LTGRAY)
             gravity = Gravity.CENTER
