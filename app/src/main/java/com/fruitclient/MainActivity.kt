@@ -69,6 +69,16 @@ class MainActivity : Activity() {
         val launchButton = makeButton("ЗАПУСТИТЬ MINECRAFT + FC")
         launchButton.setOnClickListener { requestOverlayAndLaunch() }
 
+        val usageButton = makeButton("РАЗРЕШИТЬ КОНТРОЛЬ MINECRAFT")
+        usageButton.setOnClickListener {
+            try {
+                startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                Toast.makeText(this, "Найди FRUIT CLIENT и разреши доступ к статистике использования", Toast.LENGTH_LONG).show()
+            } catch (_: Exception) {
+                Toast.makeText(this, "Не удалось открыть настройки доступа", Toast.LENGTH_LONG).show()
+            }
+        }
+
         val stopButton = makeButton("ОСТАНОВИТЬ ПЛАВАЮЩУЮ КНОПКУ")
         stopButton.setOnClickListener {
             stopService(Intent(this, OverlayService::class.java))
@@ -79,6 +89,7 @@ class MainActivity : Activity() {
         root.addView(subtitle)
         root.addView(description)
         root.addView(launchButton)
+        root.addView(usageButton)
         root.addView(stopButton)
         setContentView(root)
     }
