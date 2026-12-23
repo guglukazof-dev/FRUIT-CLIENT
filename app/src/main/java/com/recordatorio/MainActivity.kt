@@ -110,7 +110,14 @@ class MainActivity : Activity() {
             filters.addView(chip,LinearLayout.LayoutParams(0,dp(42),1f).apply{rightMargin=dp(6)})
         }
         content.addView(filters)
+        val search=edit("⌕  Поиск по задачам","")
+        content.addView(search,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(12)})
         list=column().apply{setPadding(0,dp(13),0,0)}
+        search.addTextChangedListener(object:android.text.TextWatcher{
+            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){val q=s?.toString()?.trim()?.lowercase(Locale.getDefault())?:"";list.removeAllViews();val filtered=shown.filter{it.title.lowercase(Locale.getDefault()).contains(q)||it.note.lowercase(Locale.getDefault()).contains(q)};filtered.forEach{list.addView(taskCard(it))};if(filtered.isEmpty())list.addView(label("Ничего не найдено",13f,muted,false).apply{setPadding(dp(8),dp(15),0,dp(15))})}
+            override fun afterTextChanged(s:android.text.Editable?){}
+        })
         content.addView(list)
         val start=Calendar.getInstance().apply{set(Calendar.HOUR_OF_DAY,0);set(Calendar.MINUTE,0);set(Calendar.SECOND,0);set(Calendar.MILLISECOND,0)}.timeInMillis
         val end=start+86400000L
@@ -155,7 +162,9 @@ class MainActivity : Activity() {
         val meta=row().apply{gravity=Gravity.CENTER_VERTICAL;setPadding(dp(46),dp(9),0,0)}
         meta.addView(label("◷  "+SimpleDateFormat("d MMM · HH:mm",Locale("ru")).format(Date(t.due)),10f,Color.rgb(177,158,221),false),LinearLayout.LayoutParams(0,-2,1f))
         val pc=when(t.priority){"Высокий"->Color.rgb(255,116,139);"Низкий"->Color.rgb(91,190,173);else->Color.rgb(166,145,220)}
-        meta.addView(label("● "+t.priority,10f,pc,true));card.addView(meta)
+        meta.addView(label("● "+t.priority,10f,pc,true))
+        meta.addView(TextView(this).apply{text="⧉";textSize=16f;gravity=Gravity.CENTER;setTextColor(Color.rgb(190,166,235));setPadding(dp(10),0,0,0);setOnClickListener{val copy=t.copy(id=System.currentTimeMillis(),title=t.title+" (копия)",done=false);val all=load();all.add(copy);store(all);ReminderScheduler.schedule(this@MainActivity,copy);showTab("Главная");Toast.makeText(this@MainActivity,"Задача скопирована",Toast.LENGTH_SHORT).show()}})
+        card.addView(meta)
         card.setOnClickListener{pulse(card);taskDialog(t)}
         card.setOnLongClickListener{AlertDialog.Builder(this,AlertDialog.THEME_DEVICE_DEFAULT_DARK).setTitle("Удалить задачу?").setMessage(t.title).setNegativeButton("Отмена",null).setPositiveButton("Удалить"){_,_->store(load().filterNot{it.id==t.id});ReminderScheduler.cancel(this,t.id);showTab(tab)}.show();true}
         return card.also{it.layoutParams=LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(10)}}
@@ -175,7 +184,10 @@ class MainActivity : Activity() {
         val pick=row().apply{gravity=Gravity.CENTER_VERTICAL;setPadding(0,dp(12),0,0)}
         pick.addView(action("▦  Дата"){showPrettyDatePicker(selected){updateDate() }},LinearLayout.LayoutParams(0,-2,1f).apply{rightMargin=dp(6)})
         pick.addView(action("◷  Время"){showPrettyTimePicker(selected){updateDate()}},LinearLayout.LayoutParams(0,-2,1f))
-        dateCard.addView(pick);wrap.addView(dateCard,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(14)})
+        dateCard.addView(pick)
+        val presets=row().apply{gravity=Gravity.CENTER;setPadding(0,dp(9),0,0)}
+        listOf("Сегодня" to 0,"Завтра" to 1,"Через неделю" to 7).forEach{p->presets.addView(action(p.first){selected.add(Calendar.DAY_OF_YEAR,p.second);updateDate()},LinearLayout.LayoutParams(0,-2,1f).apply{rightMargin=dp(4)})}
+        dateCard.addView(presets);wrap.addView(dateCard,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(14)})
         var priority=old?.priority?:"Обычный"
         val options=arrayOf("Низкий","Обычный","Высокий")
         val row=row().apply{gravity=Gravity.CENTER_VERTICAL;setPadding(0,dp(12),0,0)}
