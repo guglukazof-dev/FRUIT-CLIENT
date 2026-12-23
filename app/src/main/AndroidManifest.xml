@@ -6,8 +6,8 @@
     <application
         android:theme="@style/AppTheme"
         android:label="Recordatorio"
-        android:icon="@drawable/recordatorio_icon"
-        android:roundIcon="@drawable/recordatorio_icon"
+        android:icon="@drawable/recordatorio_icon_approved"
+        android:roundIcon="@drawable/recordatorio_icon_approved"
         android:allowBackup="false"
         android:supportsRtl="true">
         <activity
