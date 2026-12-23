@@ -113,17 +113,17 @@ class MainActivity : Activity() {
         val search=edit("⌕  Поиск по задачам","")
         content.addView(search,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(12)})
         list=column().apply{setPadding(0,dp(13),0,0)}
-        search.addTextChangedListener(object:android.text.TextWatcher{
-            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
-            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){val q=s?.toString()?.trim()?.lowercase(Locale.getDefault())?:"";list.removeAllViews();val filtered=shown.filter{it.title.lowercase(Locale.getDefault()).contains(q)||it.note.lowercase(Locale.getDefault()).contains(q)};filtered.forEach{list.addView(taskCard(it))};if(filtered.isEmpty())list.addView(label("Ничего не найдено",13f,muted,false).apply{setPadding(dp(8),dp(15),0,dp(15))})}
-            override fun afterTextChanged(s:android.text.Editable?){}
-        })
         content.addView(list)
         val start=Calendar.getInstance().apply{set(Calendar.HOUR_OF_DAY,0);set(Calendar.MINUTE,0);set(Calendar.SECOND,0);set(Calendar.MILLISECOND,0)}.timeInMillis
         val end=start+86400000L
         val shown=tasks.filter{
             when(filter){"Сегодня"->it.due in start until end && !it.done;"Выполнено"->it.done;else->!it.done}
         }.sortedBy{it.due}
+        search.addTextChangedListener(object:android.text.TextWatcher{
+            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){val q=s?.toString()?.trim()?.lowercase(Locale.getDefault())?:"";list.removeAllViews();val filtered=shown.filter{it.title.lowercase(Locale.getDefault()).contains(q)||it.note.lowercase(Locale.getDefault()).contains(q)};filtered.forEach{list.addView(taskCard(it))};if(filtered.isEmpty())list.addView(label("Ничего не найдено",13f,muted,false).apply{setPadding(dp(8),dp(15),0,dp(15))})}
+            override fun afterTextChanged(s:android.text.Editable?){}
+        })
         if(shown.isEmpty()) {
             list.addView(column().apply{
                 gravity=Gravity.CENTER;setPadding(dp(18),dp(28),dp(18),dp(28));background=rounded(panel,18)
@@ -233,7 +233,7 @@ class MainActivity : Activity() {
         val all=load()
         for(day in 1..first.getActualMaximum(Calendar.DAY_OF_MONTH)){
             val d=first.clone() as Calendar;d.set(Calendar.DAY_OF_MONTH,day)
-            val has=all.any{val c=Calendar.getInstance().apply{timeInMillis=it.due};c.get(Calendar.YEAR)==d.get(Calendar.YEAR)&&c.get(Calendar.DAY_OF_YEAR)==d.get(Calendar.DAY_OF_YEAR)} || getDateNote(dayKey(d.time)).isNotBlank()
+            val has=all.any{val c=Calendar.getInstance().apply{timeInMillis=it.due};c.get(Calendar.YEAR)==d.get(Calendar.YEAR)&&c.get(Calendar.DAY_OF_YEAR)==d.get(Calendar.DAY_OF_YEAR)} || getDateNote(dayKey(d.timeInMillis)).isNotBlank()
             val today=Calendar.getInstance().let{it.get(Calendar.YEAR)==d.get(Calendar.YEAR)&&it.get(Calendar.DAY_OF_YEAR)==d.get(Calendar.DAY_OF_YEAR)}
             val v=TextView(this).apply{
                 text=day.toString();gravity=Gravity.CENTER;textSize=13f;setTextColor(if(today)white else muted)
@@ -245,7 +245,7 @@ class MainActivity : Activity() {
                     val box=column().apply{setPadding(dp(16),dp(8),dp(16),dp(4));addView(label("Задач: ${matches.size}",12f,Color.rgb(190,166,235),true));addView(noteInput,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(10)})}
                     AlertDialog.Builder(this@MainActivity,AlertDialog.THEME_DEVICE_DEFAULT_DARK).setTitle(day.toString()+" "+SimpleDateFormat("LLLL",Locale("ru")).format(d.time))
                         .setView(box).setNegativeButton("Закрыть",null)
-                        .setNeutralButton("＋ Задача"){_,_->selectedCalendarDate=d.time;taskDialog(null)}
+                        .setNeutralButton("＋ Задача"){_,_->selectedCalendarDate=d.timeInMillis;taskDialog(null)}
                         .setPositiveButton("Сохранить заметку"){_,_->saveDateNote(key,noteInput.text.toString());showTab("Календарь");Toast.makeText(this@MainActivity,"Заметка сохранена",Toast.LENGTH_SHORT).show()}.show()
                 }
             }
