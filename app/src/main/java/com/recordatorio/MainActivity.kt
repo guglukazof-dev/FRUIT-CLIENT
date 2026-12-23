@@ -240,7 +240,7 @@ class MainActivity : Activity() {
                 background=when{today->gradient(12);has->rounded(Color.rgb(44,32,67),12);else->rounded(Color.TRANSPARENT,12)}
                 setOnClickListener{
                     val matches=all.filter{val c=Calendar.getInstance().apply{timeInMillis=it.due};c.get(Calendar.YEAR)==d.get(Calendar.YEAR)&&c.get(Calendar.DAY_OF_YEAR)==d.get(Calendar.DAY_OF_YEAR)}
-                    val key=dayKey(d.time)
+                    val key=dayKey(d.timeInMillis)
                     val noteInput=edit("Заметка или событие на эту дату",getDateNote(key))
                     val box=column().apply{setPadding(dp(16),dp(8),dp(16),dp(4));addView(label("Задач: ${matches.size}",12f,Color.rgb(190,166,235),true));addView(noteInput,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(10)})}
                     AlertDialog.Builder(this@MainActivity,AlertDialog.THEME_DEVICE_DEFAULT_DARK).setTitle(day.toString()+" "+SimpleDateFormat("LLLL",Locale("ru")).format(d.time))
