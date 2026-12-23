@@ -303,8 +303,25 @@ class MainActivity : Activity() {
     }
 
     private fun showPrettyDatePicker(target:Calendar,onDone:()->Unit){
-        val picker=DatePickerDialog(this,{_,y,m,d->target.set(y,m,d);onDone()},target.get(Calendar.YEAR),target.get(Calendar.MONTH),target.get(Calendar.DAY_OF_MONTH))
-        picker.setOnShowListener{picker.datePicker.calendarView?.let{it.setBackgroundColor(Color.rgb(25,22,40))}}
+        // Use the platform date dialog without touching its internal CalendarView.
+        // Some Android 14 vendor builds crash when CalendarView is recolored directly.
+        val picker = DatePickerDialog(
+            this,
+            { _, year, monthOfYear, dayOfMonth ->
+                target.set(Calendar.YEAR, year)
+                target.set(Calendar.MONTH, monthOfYear)
+                target.set(Calendar.DAY_OF_MONTH, dayOfMonth)
+                onDone()
+            },
+            target.get(Calendar.YEAR),
+            target.get(Calendar.MONTH),
+            target.get(Calendar.DAY_OF_MONTH)
+        )
+        picker.setOnShowListener {
+            picker.window?.setBackgroundDrawable(rounded(Color.rgb(19,20,34), 20))
+            picker.getButton(DatePickerDialog.BUTTON_POSITIVE)?.setTextColor(purple)
+            picker.getButton(DatePickerDialog.BUTTON_NEGATIVE)?.setTextColor(muted)
+        }
         picker.show()
     }
     private fun showPrettyTimePicker(target:Calendar,onDone:()->Unit){
