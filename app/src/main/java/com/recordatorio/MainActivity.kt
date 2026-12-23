@@ -30,6 +30,7 @@ class MainActivity : Activity() {
     private var filter = "Все"
     private var tab = "Главная"
     private var month = Calendar.getInstance()
+    private var selectedCalendarDate:Long? = null
     private lateinit var content: LinearLayout
     private lateinit var nav: LinearLayout
     private lateinit var list: LinearLayout
@@ -161,21 +162,20 @@ class MainActivity : Activity() {
     }
 
     private fun taskDialog(old:TaskItem?) {
-        val selected=Calendar.getInstance().apply{timeInMillis=old?.due?:System.currentTimeMillis();if(old==null)add(Calendar.HOUR_OF_DAY,1);set(Calendar.SECOND,0);set(Calendar.MILLISECOND,0)}
+        val selected=Calendar.getInstance().apply{timeInMillis=old?.due?:selectedCalendarDate?:System.currentTimeMillis();if(old==null&&selectedCalendarDate==null)add(Calendar.HOUR_OF_DAY,1);set(Calendar.SECOND,0);set(Calendar.MILLISECOND,0)}.also{selectedCalendarDate=null}
         val wrap=column().apply{setPadding(dp(16),dp(6),dp(16),dp(4))}
         val title=edit("Название задачи",old?.title?:"")
         val note=edit("Заметка (необязательно)",old?.note?:"")
         wrap.addView(title);wrap.addView(note,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(10)})
-        val date=label("",13f,Color.rgb(202,177,255),true).apply{setPadding(0,dp(14),0,dp(10))}
-        fun updateDate(){date.text="◷  "+SimpleDateFormat("d MMM yyyy · HH:mm",Locale("ru")).format(selected.time)}
-        updateDate();wrap.addView(date)
-        wrap.addView(action("Выбрать дату и время"){
-            DatePickerDialog(this,{_,y,m,d->
-                selected.set(y,m,d)
-                TimePickerDialog(this,{_,h,minute->selected.set(Calendar.HOUR_OF_DAY,h);selected.set(Calendar.MINUTE,minute);updateDate()},
-                    selected.get(Calendar.HOUR_OF_DAY),selected.get(Calendar.MINUTE),true).show()
-            },selected.get(Calendar.YEAR),selected.get(Calendar.MONTH),selected.get(Calendar.DAY_OF_MONTH)).show()
-        })
+        val dateCard=column().apply{setPadding(dp(14),dp(13),dp(14),dp(13));background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(38,25,62),Color.rgb(20,34,61))).apply{cornerRadius=dp(18).toFloat();setStroke(dp(1),Color.rgb(91,67,133))}}
+        val date=label("",14f,white,true)
+        val time=label("",12f,Color.rgb(195,174,238),false).apply{setPadding(0,dp(5),0,0)}
+        fun updateDate(){date.text=SimpleDateFormat("EEEE, d MMMM yyyy",Locale("ru")).format(selected.time).replaceFirstChar{it.uppercase()};time.text="◷  "+SimpleDateFormat("HH:mm",Locale("ru")).format(selected.time)}
+        updateDate();dateCard.addView(date);dateCard.addView(time)
+        val pick=row().apply{gravity=Gravity.CENTER_VERTICAL;setPadding(0,dp(12),0,0)}
+        pick.addView(action("▦  Дата"){showPrettyDatePicker(selected){updateDate() }},LinearLayout.LayoutParams(0,-2,1f).apply{rightMargin=dp(6)})
+        pick.addView(action("◷  Время"){showPrettyTimePicker(selected){updateDate()}},LinearLayout.LayoutParams(0,-2,1f))
+        dateCard.addView(pick);wrap.addView(dateCard,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(14)})
         var priority=old?.priority?:"Обычный"
         val options=arrayOf("Низкий","Обычный","Высокий")
         val row=row().apply{gravity=Gravity.CENTER_VERTICAL;setPadding(0,dp(12),0,0)}
@@ -221,16 +221,20 @@ class MainActivity : Activity() {
         val all=load()
         for(day in 1..first.getActualMaximum(Calendar.DAY_OF_MONTH)){
             val d=first.clone() as Calendar;d.set(Calendar.DAY_OF_MONTH,day)
-            val has=all.any{val c=Calendar.getInstance().apply{timeInMillis=it.due};c.get(Calendar.YEAR)==d.get(Calendar.YEAR)&&c.get(Calendar.DAY_OF_YEAR)==d.get(Calendar.DAY_OF_YEAR)}
+            val has=all.any{val c=Calendar.getInstance().apply{timeInMillis=it.due};c.get(Calendar.YEAR)==d.get(Calendar.YEAR)&&c.get(Calendar.DAY_OF_YEAR)==d.get(Calendar.DAY_OF_YEAR)} || getDateNote(dayKey(d.time)).isNotBlank()
             val today=Calendar.getInstance().let{it.get(Calendar.YEAR)==d.get(Calendar.YEAR)&&it.get(Calendar.DAY_OF_YEAR)==d.get(Calendar.DAY_OF_YEAR)}
             val v=TextView(this).apply{
                 text=day.toString();gravity=Gravity.CENTER;textSize=13f;setTextColor(if(today)white else muted)
                 background=when{today->gradient(12);has->rounded(Color.rgb(44,32,67),12);else->rounded(Color.TRANSPARENT,12)}
                 setOnClickListener{
                     val matches=all.filter{val c=Calendar.getInstance().apply{timeInMillis=it.due};c.get(Calendar.YEAR)==d.get(Calendar.YEAR)&&c.get(Calendar.DAY_OF_YEAR)==d.get(Calendar.DAY_OF_YEAR)}
+                    val key=dayKey(d.time)
+                    val noteInput=edit("Заметка или событие на эту дату",getDateNote(key))
+                    val box=column().apply{setPadding(dp(16),dp(8),dp(16),dp(4));addView(label("Задач: ${matches.size}",12f,Color.rgb(190,166,235),true));addView(noteInput,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(10)})}
                     AlertDialog.Builder(this@MainActivity,AlertDialog.THEME_DEVICE_DEFAULT_DARK).setTitle(day.toString()+" "+SimpleDateFormat("LLLL",Locale("ru")).format(d.time))
-                        .setItems(if(matches.isEmpty())arrayOf("Нет задач") else matches.map{it.title}.toTypedArray()){_,_->}
-                        .setPositiveButton("Добавить задачу"){_,_->taskDialog(null)}.show()
+                        .setView(box).setNegativeButton("Закрыть",null)
+                        .setNeutralButton("＋ Задача"){_,_->selectedCalendarDate=d.time;taskDialog(null)}
+                        .setPositiveButton("Сохранить заметку"){_,_->saveDateNote(key,noteInput.text.toString());showTab("Календарь");Toast.makeText(this@MainActivity,"Заметка сохранена",Toast.LENGTH_SHORT).show()}.show()
                 }
             }
             grid.addView(v,cellParams(44))
@@ -286,6 +290,24 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun showPrettyDatePicker(target:Calendar,onDone:()->Unit){
+        val picker=DatePickerDialog(this,{_,y,m,d->target.set(y,m,d);onDone()},target.get(Calendar.YEAR),target.get(Calendar.MONTH),target.get(Calendar.DAY_OF_MONTH))
+        picker.setOnShowListener{picker.datePicker.calendarView?.let{it.setBackgroundColor(Color.rgb(25,22,40))}}
+        picker.show()
+    }
+    private fun showPrettyTimePicker(target:Calendar,onDone:()->Unit){
+        val box=column().apply{setPadding(dp(18),dp(12),dp(18),dp(8));background=rounded(Color.rgb(19,20,34),20)}
+        val hour=NumberPicker(this).apply{minValue=0;maxValue=23;value=target.get(Calendar.HOUR_OF_DAY);setFormatter{String.format("%02d",it)};wrapSelectorWheel=true}
+        val minute=NumberPicker(this).apply{minValue=0;maxValue=59;value=target.get(Calendar.MINUTE);setFormatter{String.format("%02d",it)};wrapSelectorWheel=true}
+        val pair=row().apply{gravity=Gravity.CENTER;addView(hour,LinearLayout.LayoutParams(dp(82),dp(130)));addView(label(":",28f,white,true).apply{gravity=Gravity.CENTER});addView(minute,LinearLayout.LayoutParams(dp(82),dp(130)))}
+        box.addView(label("Выбери время",15f,white,true).apply{gravity=Gravity.CENTER});box.addView(pair)
+        val dialog=AlertDialog.Builder(this).setView(box).setNegativeButton("Отмена",null).setPositiveButton("Готово",null).create()
+        dialog.setOnShowListener{dialog.window?.setBackgroundDrawable(rounded(Color.rgb(19,20,34),22));dialog.getButton(-1).setTextColor(purple);dialog.getButton(-2).setTextColor(muted);dialog.getButton(-1).setOnClickListener{target.set(Calendar.HOUR_OF_DAY,hour.value);target.set(Calendar.MINUTE,minute.value);onDone();dialog.dismiss()}}
+        dialog.show()
+    }
+    private fun dayKey(time:Long)=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date(time))
+    private fun getDateNote(key:String)=getSharedPreferences("calendar_notes",0).getString(key,"")?:""
+    private fun saveDateNote(key:String,value:String){getSharedPreferences("calendar_notes",0).edit().putString(key,value.trim()).apply()}
     private fun setDone(t:TaskItem,done:Boolean){val all=load();val i=all.indexOfFirst{it.id==t.id};if(i>=0){all[i]=t.copy(done=done);store(all);if(done)ReminderScheduler.cancel(this,t.id)else ReminderScheduler.schedule(this,all[i]);showTab(tab)}}
     private fun load():MutableList<TaskItem>{
         val a=JSONArray(getSharedPreferences("recordatorio",Context.MODE_PRIVATE).getString("tasks","[]")?:"[]")
