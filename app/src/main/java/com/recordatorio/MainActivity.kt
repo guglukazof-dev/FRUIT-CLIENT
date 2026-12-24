@@ -5,7 +5,6 @@ import android.os.*
 import android.graphics.Color
 import android.content.*
 import android.database.sqlite.*
-import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.*
@@ -49,7 +48,9 @@ class Store(context:Context):SQLiteOpenHelper(context,"fruto_ai.db",null,1) {
     fun newChat(p:Persona):Long{val v=ContentValues().apply{put("persona_id",p.id);put("title",p.name);put("updated",System.currentTimeMillis())};return writableDatabase.insert("chats",null,v)}
     fun messages(id:Long):List<Message>{val out=mutableListOf<Message>();readableDatabase.rawQuery("SELECT role,body,created FROM messages WHERE chat_id=? ORDER BY id",arrayOf(id.toString())).use{c->while(c.moveToNext())out.add(Message(c.getString(0),c.getString(1),c.getLong(2)))};return out}
     fun addMessage(id:Long,role:String,body:String){writableDatabase.beginTransaction();try{val v=ContentValues().apply{put("chat_id",id);put("role",role);put("body",body);put("created",System.currentTimeMillis())};writableDatabase.insert("messages",null,v);val u=ContentValues().apply{put("updated",System.currentTimeMillis());if(role=="user"){val title=body.take(42);put("title",title)}};writableDatabase.update("chats",u,"id=?",arrayOf(id.toString()));writableDatabase.setTransactionSuccessful()}finally{writableDatabase.endTransaction()}}
-    fun memory():String{var value="";readableDatabase.rawQuery("SELECT note FROM memories ORDER BY updated DESC LIMIT 1",null).use{if(it.moveToFirst())value=it.getString(0)};return value}\n    fun saveMemory(note:String){writableDatabase.delete("memories",null,null);val v=ContentValues().apply{put("note",note);put("updated",System.currentTimeMillis())};writableDatabase.insert("memories",null,v)}\n    fun deleteChat(id:Long){writableDatabase.delete("messages","chat_id=?",arrayOf(id.toString()));writableDatabase.delete("chats","id=?",arrayOf(id.toString()))}
+    fun memory():String{var value="";readableDatabase.rawQuery("SELECT note FROM memories ORDER BY updated DESC LIMIT 1",null).use{if(it.moveToFirst())value=it.getString(0)};return value}
+    fun saveMemory(note:String){writableDatabase.delete("memories",null,null);if(note.isNotBlank()){val v=ContentValues().apply{put("note",note);put("updated",System.currentTimeMillis())};writableDatabase.insert("memories",null,v)}}
+    fun deleteChat(id:Long){writableDatabase.delete("messages","chat_id=?",arrayOf(id.toString()));writableDatabase.delete("chats","id=?",arrayOf(id.toString()))}
 }
 
 class MainActivity:Activity(){
@@ -114,7 +115,8 @@ class MainActivity:Activity(){
         val composer=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(10),dp(9),dp(10),dp(9));setBackgroundColor(PANEL)}
         val input=EditText(this).apply{hint="Напиши сообщение…";setTextColor(TEXT);setHintTextColor(MUTED);textSize=14f;maxLines=4;setPadding(dp(12),dp(9),dp(12),dp(9));background=rounded(BG,18)}
         composer.addView(input,LinearLayout.LayoutParams(0,-2,1f))
-        lateinit var send:TextView\n        send=action("➤"){val msg=input.text.toString().trim();if(msg.isNotEmpty()){input.setText("");db.addMessage(id,"user",msg);messages.addView(bubble(Message("user",msg,System.currentTimeMillis())));composer.isEnabled=false;sendMessage(id,p,messages,composer,send)}}
+        lateinit var send:TextView
+        send=action("➤"){val msg=input.text.toString().trim();if(msg.isNotEmpty()){input.setText("");db.addMessage(id,"user",msg);messages.addView(bubble(Message("user",msg,System.currentTimeMillis())));composer.isEnabled=false;sendMessage(id,p,messages,composer,send)}}
         composer.addView(send,LinearLayout.LayoutParams(dp(48),dp(46)).apply{leftMargin=dp(8)})
         root.addView(composer)
     }
@@ -131,7 +133,7 @@ class MainActivity:Activity(){
             var answer="Не удалось получить ответ. Проверь подключение и настройки API."
             try{
                 val arr=JSONArray()
-                arr.put(JSONObject().put("role","system").put("content",p.prompt+"\nПользователь несовершеннолетний. Соблюдай возрастную безопасность."))
+                arr.put(JSONObject().put("role","system").put("content",p.prompt+"\nДолгосрочная память пользователя: "+db.memory()+"\nПользователь несовершеннолетний. Соблюдай возрастную безопасность. Не создавай сексуальный контент и не помогай с опасными действиями."))
                 history.forEach{arr.put(JSONObject().put("role",it.role).put("content",it.body))}
                 val payload=JSONObject().put("model",model).put("messages",arr).put("temperature",0.8)
                 val conn=URL(endpoint).openConnection() as HttpURLConnection
