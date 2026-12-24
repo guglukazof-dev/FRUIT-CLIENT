@@ -166,8 +166,12 @@ class MainActivity:Activity(){
         val key=field("API-ключ").apply{setText(prefs.getString("key",""));inputType=129}
         listOf(url,model,key).forEach{b.addView(it,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(12)})}
         b.addView(action("Сохранить настройки"){prefs.edit().putString("url",url.text.toString().trim()).putString("model",model.text.toString().trim()).putString("key",key.text.toString().trim()).apply();Toast.makeText(this,"Настройки сохранены",Toast.LENGTH_SHORT).show();showHome()},LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(16)})
-        b.addView(label("Память",18f,TEXT,true).apply{setPadding(0,dp(25),0,dp(8))})
-        b.addView(label("История переписок хранится в локальной базе SQLite и не удаляется автоматически. Объём ограничен свободным местом устройства и контекстным окном выбранной ИИ-модели.",12f,MUTED,false))
+        b.addView(label("Долгосрочная память",18f,TEXT,true).apply{setPadding(0,dp(25),0,dp(8))})
+        b.addView(label("Добавь факты и предпочтения, которые персонажи должны учитывать в новых диалогах. Память и полные переписки хранятся локально в SQLite.",12f,MUTED,false))
+        val memory=field("Например: мои интересы, проекты, предпочтения…").apply{setText(db.memory());minLines=4;gravity=Gravity.TOP}
+        b.addView(memory,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(10)})
+        b.addView(action("Сохранить память"){db.saveMemory(memory.text.toString().trim());Toast.makeText(this,"Память сохранена",Toast.LENGTH_SHORT).show()},LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(10)})
+        b.addView(label("Полная история чатов сохраняется отдельно. Размер хранилища ограничен свободным местом устройства, а объём контекста — выбранной ИИ-моделью.",11f,MUTED,false).apply{setPadding(0,dp(9),0,0)})
         b.addView(label("Безопасность",18f,TEXT,true).apply{setPadding(0,dp(25),0,dp(8))})
         b.addView(label("Не вводи в чаты пароли, платёжные данные и другую личную информацию. Используй только API-провайдера, которому доверяешь.",12f,MUTED,false))
     }
