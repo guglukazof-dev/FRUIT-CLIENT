@@ -112,7 +112,7 @@ class MainActivity:Activity(){
         val composer=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(10),dp(9),dp(10),dp(9));setBackgroundColor(PANEL)}
         val input=EditText(this).apply{hint="Напиши сообщение…";setTextColor(TEXT);setHintTextColor(MUTED);textSize=14f;maxLines=4;setPadding(dp(12),dp(9),dp(12),dp(9));background=rounded(BG,18)}
         composer.addView(input,LinearLayout.LayoutParams(0,-2,1f))
-        val send=action("➤"){val msg=input.text.toString().trim();if(msg.isNotEmpty()){input.setText("");db.addMessage(id,"user",msg);messages.addView(bubble(Message("user",msg,System.currentTimeMillis())));composer.isEnabled=false;sendMessage(id,p,messages,composer,send)}}
+        lateinit var send:TextView\n        send=action("➤"){val msg=input.text.toString().trim();if(msg.isNotEmpty()){input.setText("");db.addMessage(id,"user",msg);messages.addView(bubble(Message("user",msg,System.currentTimeMillis())));composer.isEnabled=false;sendMessage(id,p,messages,composer,send)}}
         composer.addView(send,LinearLayout.LayoutParams(dp(48),dp(46)).apply{leftMargin=dp(8)})
         root.addView(composer)
     }
