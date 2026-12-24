@@ -1,5 +1,7 @@
 package com.recordatorio
 
+import ai.fruto.app.MainActivity
+
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
