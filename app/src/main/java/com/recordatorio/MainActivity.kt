@@ -2,6 +2,7 @@ package ai.fruto.app
 
 import android.app.*
 import android.os.*
+import android.graphics.Color
 import android.content.*
 import android.database.sqlite.*
 import android.graphics.Color
@@ -17,11 +18,11 @@ import java.net.URL
 import java.io.OutputStreamWriter
 import java.util.concurrent.Executors
 
-private const val BG = 0xFF08080F.toInt()
-private const val PANEL = 0xFF151521.toInt()
-private const val PURPLE = 0xFFA879FF.toInt()
-private const val TEXT = 0xFFF4F1FF.toInt()
-private const val MUTED = 0xFF9995AE.toInt()
+private val BG = Color.rgb(8,8,15)
+private val PANEL = Color.rgb(21,21,33)
+private val PURPLE = Color.rgb(168,121,255)
+private val TEXT = Color.rgb(244,241,255)
+private val MUTED = Color.rgb(153,149,174)
 
 data class Persona(val id:Long,val name:String,val description:String,val prompt:String,val avatar:String)
 data class Chat(val id:Long,val personaId:Long,val title:String,val updated:Long)
