@@ -33,6 +33,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"fruto_ai.db",null,1) {
         db.execSQL("CREATE TABLE personas(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,description TEXT,prompt TEXT,avatar TEXT)")
         db.execSQL("CREATE TABLE chats(id INTEGER PRIMARY KEY AUTOINCREMENT,persona_id INTEGER,title TEXT,updated INTEGER)")
         db.execSQL("CREATE TABLE messages(id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id INTEGER,role TEXT,body TEXT,created INTEGER)")
+        db.execSQL("CREATE TABLE memories(id INTEGER PRIMARY KEY AUTOINCREMENT,note TEXT NOT NULL,updated INTEGER)")
         db.execSQL("CREATE INDEX message_chat_idx ON messages(chat_id,id)")
         db.execSQL("CREATE INDEX chat_updated_idx ON chats(updated)")
         db.execSQL("INSERT INTO personas(name,description,prompt,avatar) VALUES(?,?,?,?)", arrayOf("Астра","Спокойный собеседник, который любит науку и загадки.","Ты Астра — дружелюбный, умный и поддерживающий собеседник. Отвечай естественно, кратко и на русском. Учитывай возраст пользователя: общайся безопасно и уважительно, без сексуального контента и опасных советов.","✦"))
@@ -48,7 +49,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"fruto_ai.db",null,1) {
     fun newChat(p:Persona):Long{val v=ContentValues().apply{put("persona_id",p.id);put("title",p.name);put("updated",System.currentTimeMillis())};return writableDatabase.insert("chats",null,v)}
     fun messages(id:Long):List<Message>{val out=mutableListOf<Message>();readableDatabase.rawQuery("SELECT role,body,created FROM messages WHERE chat_id=? ORDER BY id",arrayOf(id.toString())).use{c->while(c.moveToNext())out.add(Message(c.getString(0),c.getString(1),c.getLong(2)))};return out}
     fun addMessage(id:Long,role:String,body:String){writableDatabase.beginTransaction();try{val v=ContentValues().apply{put("chat_id",id);put("role",role);put("body",body);put("created",System.currentTimeMillis())};writableDatabase.insert("messages",null,v);val u=ContentValues().apply{put("updated",System.currentTimeMillis());if(role=="user"){val title=body.take(42);put("title",title)}};writableDatabase.update("chats",u,"id=?",arrayOf(id.toString()));writableDatabase.setTransactionSuccessful()}finally{writableDatabase.endTransaction()}}
-    fun deleteChat(id:Long){writableDatabase.delete("messages","chat_id=?",arrayOf(id.toString()));writableDatabase.delete("chats","id=?",arrayOf(id.toString()))}
+    fun memory():String{var value="";readableDatabase.rawQuery("SELECT note FROM memories ORDER BY updated DESC LIMIT 1",null).use{if(it.moveToFirst())value=it.getString(0)};return value}\n    fun saveMemory(note:String){writableDatabase.delete("memories",null,null);val v=ContentValues().apply{put("note",note);put("updated",System.currentTimeMillis())};writableDatabase.insert("memories",null,v)}\n    fun deleteChat(id:Long){writableDatabase.delete("messages","chat_id=?",arrayOf(id.toString()));writableDatabase.delete("chats","id=?",arrayOf(id.toString()))}
 }
 
 class MainActivity:Activity(){
